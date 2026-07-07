@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>云端终端管家</title>
+  <link rel="stylesheet" href="/vendor/xterm.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <main id="login" class="login hidden">
+    <section class="login-card">
+      <div class="login-brand">
+        <div class="brand-mark">终</div>
+        <div>
+          <p class="eyebrow">GICSTUDIO NAS CONSOLE</p>
+          <h1>云端终端管家</h1>
+          <p>给私有服务器准备的 SSH / SFTP 工作台。</p>
+        </div>
+      </div>
+      <form id="loginForm" class="login-form">
+        <label>用户名
+          <input id="loginUsername" type="text" autocomplete="username" placeholder="请输入用户名" required>
+        </label>
+        <label>密码
+          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="请输入密码" required>
+        </label>
+        <button type="submit">进入工作台</button>
+      </form>
+      <small>账号可在 Docker 环境变量 ADMIN_USERNAME / ADMIN_PASSWORD 中修改。</small>
+    </section>
+  </main>
+
+  <main id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="brand-row">
+          <div class="brand-mark small">终</div>
+          <div>
+            <div class="logo">云端终端管家</div>
+            <span>NAS 自托管版</span>
+          </div>
+        </div>
+        <button id="logoutBtn" class="icon-button" title="退出登录">退出</button>
+      </div>
+
+      <div class="sidebar-tools">
+        <div class="searchbox">
+          <span>搜索</span>
+          <input id="searchInput" placeholder="主机、分组、标签">
+        </div>
+        <button id="newHostBtn">新增主机</button>
+      </div>
+
+      <div class="section-title">
+        <span>主机资产</span>
+        <small>Hosts</small>
+      </div>
+      <div id="hostList" class="host-list"></div>
+    </aside>
+
+    <section class="workspace">
+      <header class="workspace-header">
+        <div class="active-host">
+          <span id="activeBadge" class="status-dot"></span>
+          <div>
+            <p class="eyebrow">CURRENT TARGET</p>
+            <h2 id="activeTitle">请选择一台主机</h2>
+            <p id="activeSub">添加服务器后，可以打开终端或浏览远程文件。</p>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="editHostBtn" class="ghost" disabled>编辑主机</button>
+          <button id="connectBtn" disabled>新建终端</button>
+        </div>
+      </header>
+
+      <nav class="tabs">
+        <button class="tab active" data-panel="terminalPanel">终端</button>
+        <button class="tab" data-panel="filesPanel">文件管理</button>
+      </nav>
+
+      <section id="terminalPanel" class="panel active">
+        <div class="session-layout">
+          <div class="terminal-shell">
+            <div id="sessionTabs" class="session-tabs"></div>
+            <div id="terminalArea" class="terminal-area">
+              <div class="empty-state terminal-empty">
+                <strong>还没有打开终端</strong>
+                <span>选择左侧主机，然后点击“新建终端”。</span>
+              </div>
+            </div>
+          </div>
+          <aside class="snippet-box">
+            <div class="snippet-head">
+              <div>
+                <p class="eyebrow">COMMAND KIT</p>
+                <strong>命令片段</strong>
+                <span>常用命令一键发送到当前终端。</span>
+              </div>
+              <button id="addSnippetBtn" class="ghost small-button">新增</button>
+            </div>
+            <div id="snippetList" class="snippet-list"></div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="filesPanel" class="panel">
+        <div class="filebar">
+          <div class="pathbox">
+            <span>远程路径</span>
+            <input id="remotePath" value="." placeholder="例如 /home 或 /var/www">
+          </div>
+          <button id="listFilesBtn" disabled>读取目录</button>
+          <button id="uploadFileBtn" class="ghost" disabled>上传文本</button>
+        </div>
+        <div id="fileList" class="file-list">
+          <div class="empty-state light">
+            <strong>选择主机后读取目录</strong>
+            <span>文件会按目录优先展示，路径、类型、大小和修改时间一目了然。</span>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <dialog id="hostDialog">
+    <form id="hostForm" method="dialog">
+      <h3 id="hostDialogTitle">新增主机</h3>
+      <input id="hostId" type="hidden">
+      <div class="grid">
+        <label>显示名称<input id="name" required placeholder="生产服务器"></label>
+        <label>分组<input id="group" placeholder="默认"></label>
+        <label>主机地址<input id="host" required placeholder="192.168.1.10"></label>
+        <label>端口<input id="port" type="number" value="22" min="1" max="65535"></label>
+        <label>用户名<input id="username" required placeholder="root"></label>
+        <label>颜色<input id="color" type="color" value="#2f6f7e"></label>
+      </div>
+      <label>认证方式
+        <select id="authType">
+          <option value="password">密码</option>
+          <option value="key">私钥</option>
+        </select>
+      </label>
+      <label>密码 / 私钥口令<input id="password" type="password" placeholder="留空则保持原有保存值"></label>
+      <label>私钥<textarea id="privateKey" rows="5" placeholder="使用私钥登录时粘贴 PEM 私钥，留空则保持原值"></textarea></label>
+      <label>标签<input id="tags" placeholder="逗号分隔，例如 nas,prod"></label>
+      <div class="dialog-actions">
+        <button id="deleteHostBtn" type="button" class="danger hidden">删除</button>
+        <span></span>
+        <button type="button" class="ghost" onclick="hostDialog.close()">取消</button>
+        <button type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="snippetDialog">
+    <form id="snippetForm" method="dialog">
+      <h3>新增命令片段</h3>
+      <label>名称<input id="snippetName" required placeholder="重启 Nginx"></label>
+      <label>命令<textarea id="snippetCommand" rows="4" required placeholder="systemctl restart nginx"></textarea></label>
+      <div class="dialog-actions simple">
+        <span></span>
+        <button type="button" class="ghost" onclick="snippetDialog.close()">取消</button>
+        <button type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/vendor/xterm.js"></script>
+  <script src="/vendor/addon-fit.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

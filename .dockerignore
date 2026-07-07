@@ -1,0 +1,7 @@
+node_modules
+data
+.git
+.env
+.DS_Store
+npm-debug.log
+preview-ui.png
